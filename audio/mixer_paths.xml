@@ -907,18 +907,24 @@
     </path>
 
     <!-- Main mic: DMIC2 (stock HANDSET_MIC, ACDB 4), the loudest with speech
-         held as in a call -->
+         held as in a call. +30 dB (114): with no gain, speech at the ear peaks
+         at -37 dBFS and at -50 dBFS from 25 cm, about 20 dB below a normal
+         phone mic, and libacdbloader finds no record calibration for ACDB 4
+         (error -8), so nothing in the ADSP adds gain. +30 dB keeps speech at
+         the ear below clipping (-7 dBFS peaks); the noise floor stays near
+         -60 dBFS. -->
     <path name="main-mic">
         <ctl name="AIF1_CAP Mixer SLIM TX7" value="1"/>
         <ctl name="SLIM TX7 MUX" value="DEC2" />
         <ctl name="DEC2 MUX" value="DMIC2" />
-        <ctl name="DEC2 Volume" value="96" />
+        <ctl name="DEC2 Volume" value="114" />
     </path>
 
-    <!-- Second mic: DMIC1, 7 dB below DMIC2 with speech held as in a call -->
+    <!-- Second mic: DMIC1, 7 dB below DMIC2 with speech held as in a call.
+         Same +30 dB as the main mic. -->
     <path name="anc-mic">
         <ctl name="DEC1 MUX" value="DMIC1" />
-        <ctl name="DEC1 Volume" value="96" />
+        <ctl name="DEC1 Volume" value="114" />
     </path>
 
 
@@ -1000,10 +1006,10 @@
         <ctl name="SLIM_0_TX Channels" value="Two" />
         <ctl name="SLIM TX7 MUX" value="DEC2" />
         <ctl name="DEC2 MUX" value="DMIC2" />
-        <ctl name="DEC2 Volume" value="96" />
+        <ctl name="DEC2 Volume" value="114" />
         <ctl name="SLIM TX8 MUX" value="DEC1" />
         <ctl name="DEC1 MUX" value="DMIC1" />
-        <ctl name="DEC1 Volume" value="96" />
+        <ctl name="DEC1 Volume" value="114" />
     </path>
 
     <path name="dmic-endfire">
