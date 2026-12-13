@@ -386,7 +386,7 @@ To test on the phone:
 - The Android Open Source Project: the Nexus 5 (hammerhead) power profile,
   the source of the CPU currents and placeholder values in
   `power_profile.xml`.
-- Markynose (Mark Buchok), [lumia930-linux](https://github.com/Markynose/lumia930-linux):
+- Markynose (Mark Buchok), lumia930-linux (the repository is no longer online):
   the 930 hardware map from its DSDT/SSDT (touch, light/proximity sensor,
   keys, battery), boot chain and SMP through the UEFI parking mailboxes,
   which the idle power collapse also uses to resume.
