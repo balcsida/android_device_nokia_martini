@@ -1039,8 +1039,14 @@
         <path name="handset-dmic" />
     </path>
 
+    <!-- Video: the same two mics, 6 dB more than the handset paths (+36 dB,
+         120): the subject is usually farther than the face, and with the
+         Nokia stereo calibration (ACDB 33) speech from 40 cm averaged
+         -46..-50 dBFS at +30 dB. Calls and VoIP keep +30 dB. -->
     <path name="camcorder-mic">
         <path name="speaker-stereo-dmic-ef" />
+        <ctl name="DEC2 Volume" value="120" />
+        <ctl name="DEC1 Volume" value="120" />
     </path>
 
     <path name="voice-rec-dmic-ef">

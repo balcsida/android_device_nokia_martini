@@ -5,26 +5,68 @@
      defaults already match for the earpiece (7), headphones (10), handset
      mic (4), speakerphone mic (11) and headset mic (8).
 
+     The ACDB names its devices (property 0x113B8) and gives each one its
+     codec path and channels (0x113B7). Since the vendor ACDB files load
+     (app types renamed to 0x11130), every ID below picks real calibration,
+     so it must name a Nokia device with the same direction and channels:
+     several HAL defaults point at unrelated Nokia devices (43 is
+     TRI_MIC_ULTRASOUND, 35 an RX combo, 47 and 77 line outputs, 106-117 do
+     not exist).
+
      Loudspeaker: the TAS2552 amplifier sits on the secondary MI2S, not on
      a WCD9320 output. Windows plays and calls through it as ACDB device 70
      (SEC_MI2S_RX, pairs 70/0 and 70/11; 81 for ringtones), not 14
      (SPKR_PHONE_SPKR_MONO, a codec LINEOUT path), so the speaker devices
      take 70: its audio calibration and the speakerphone voice pair 11/70
      exist in the 930 ACDB. The "sec-mi2s" backend selects the
-     "<usecase> sec-mi2s" paths of mixer_paths.xml.
+     "<usecase> sec-mi2s" paths of mixer_paths.xml. The line outputs play
+     on the headphone path and take its calibration (10); the speaker plus
+     HDMI/USB combinations keep the HAL default and stay uncalibrated.
 
-     Dual-mic voice: the HAL default 41 is AUDIO_DEVICE_QUAD_MIC_POTRAIT in
-     the stock ACDB, with no voice pair for the earpiece. The stock endfire
-     device is 6 (HANDSET_MIC_ENDFIRE, voice pair 6/7, standard Fluence V5
-     topology). Used only if persist.vendor.audio.fluence.voicecall is
-     true (false in system.prop). -->
+     Microphones: only DMIC2 (main) and DMIC1 answer on the 930.
+     - one channel (handset-mic, speaker-mic): 4 HANDSET_MIC and
+       11 SPKR_PHONE_MIC, also for the echo/noise cancelling variants that
+       VoIP apps open (106-117 in the HAL table);
+     - two channels (handset-dmic = DMIC2 + DMIC1): the broadside devices,
+       whose codec path is DMIC_1_2 like ours: 5 HANDSET_MIC_BROADSIDE and
+       12 SPKR_PHONE_MIC_BROADSIDE (not 6/13 endfire, DMIC_2_4: DMIC4 is
+       silent here); 33 HANDSET_MIC_STEREO for stereo and video recording.
+     Dual-mic voice calls use 5 only if
+     persist.vendor.audio.fluence.voicecall is true (false in system.prop);
+     Windows has the voice pair 7/5. -->
 <audio_platform_info>
     <acdb_ids>
         <device name="SND_DEVICE_OUT_SPEAKER" acdb_id="70"/>
         <device name="SND_DEVICE_OUT_SPEAKER_REVERSE" acdb_id="70"/>
         <device name="SND_DEVICE_OUT_VOICE_SPEAKER" acdb_id="70"/>
-        <device name="SND_DEVICE_IN_HANDSET_DMIC" acdb_id="6"/>
-        <device name="SND_DEVICE_IN_VOICE_DMIC" acdb_id="6"/>
+        <device name="SND_DEVICE_OUT_LINE" acdb_id="10"/>
+        <device name="SND_DEVICE_OUT_SPEAKER_AND_LINE" acdb_id="10"/>
+        <device name="SND_DEVICE_OUT_VOICE_LINE" acdb_id="10"/>
+
+        <device name="SND_DEVICE_IN_HANDSET_MIC_AEC" acdb_id="4"/>
+        <device name="SND_DEVICE_IN_HANDSET_MIC_NS" acdb_id="4"/>
+        <device name="SND_DEVICE_IN_HANDSET_MIC_AEC_NS" acdb_id="4"/>
+        <device name="SND_DEVICE_IN_VOICE_REC_MIC_NS" acdb_id="4"/>
+        <device name="SND_DEVICE_IN_SPEAKER_MIC_AEC" acdb_id="11"/>
+        <device name="SND_DEVICE_IN_SPEAKER_MIC_NS" acdb_id="11"/>
+        <device name="SND_DEVICE_IN_SPEAKER_MIC_AEC_NS" acdb_id="11"/>
+        <device name="SND_DEVICE_IN_HEADSET_MIC_FLUENCE" acdb_id="8"/>
+
+        <device name="SND_DEVICE_IN_HANDSET_DMIC" acdb_id="5"/>
+        <device name="SND_DEVICE_IN_HANDSET_DMIC_AEC" acdb_id="5"/>
+        <device name="SND_DEVICE_IN_HANDSET_DMIC_NS" acdb_id="5"/>
+        <device name="SND_DEVICE_IN_HANDSET_DMIC_AEC_NS" acdb_id="5"/>
+        <device name="SND_DEVICE_IN_VOICE_DMIC" acdb_id="5"/>
+        <device name="SND_DEVICE_IN_VOICE_REC_DMIC_FLUENCE" acdb_id="5"/>
+        <device name="SND_DEVICE_IN_SPEAKER_DMIC" acdb_id="12"/>
+        <device name="SND_DEVICE_IN_SPEAKER_DMIC_AEC" acdb_id="12"/>
+        <device name="SND_DEVICE_IN_SPEAKER_DMIC_NS" acdb_id="12"/>
+        <device name="SND_DEVICE_IN_SPEAKER_DMIC_AEC_NS" acdb_id="12"/>
+        <device name="SND_DEVICE_IN_VOICE_SPEAKER_DMIC" acdb_id="12"/>
+        <device name="SND_DEVICE_IN_HANDSET_STEREO_DMIC" acdb_id="33"/>
+        <device name="SND_DEVICE_IN_SPEAKER_STEREO_DMIC" acdb_id="33"/>
+        <device name="SND_DEVICE_IN_VOICE_REC_DMIC_STEREO" acdb_id="33"/>
+        <device name="SND_DEVICE_IN_CAMCORDER_MIC" acdb_id="33"/>
     </acdb_ids>
     <backend_names>
         <device name="SND_DEVICE_OUT_SPEAKER" backend="sec-mi2s"/>
