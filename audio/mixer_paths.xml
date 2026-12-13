@@ -820,10 +820,12 @@
 
     <!-- The loudspeaker is not on a codec output: nothing to set in the
          WCD9320. The TAS2552 is fed by the sec-mi2s paths above and powers
-         itself with the stream; only its gain is set here: 16 = +9 dB
-         (0 = -7 dB, 1 dB steps, 31 = +24 dB). -->
+         itself with the stream; only its gain is set here: 22 = +15 dB
+         (0 = -7 dB, 1 dB steps, 31 = +24 dB), the default of the Windows
+         driver (Visa.sys writes PGA_GAIN = 15 + 7 when the RnD value
+         DefaultFixedGain is not set, and the 930 registry does not set it). -->
     <path name="spk">
-        <ctl name="TAS2552 Speaker Volume" value="16" />
+        <ctl name="TAS2552 Speaker Volume" value="22" />
     </path>
 
     <path name="hph">
