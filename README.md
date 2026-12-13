@@ -1,11 +1,12 @@
 # Device tree for the Nokia Lumia 930 (martini) — LineageOS 18.1
 
-**Status (15/11/2026): test builds run on a real Lumia 930 (RM-1045).**
+**Status (2026-12-04): released builds run on a real Lumia 930 (RM-1045).** Latest build, install guide and
+the full list of what works: [giannoccarol.github.io/roms/lumia-930](https://giannoccarol.github.io/roms/lumia-930/).
 
 | Works on the phone | Not yet |
 |---|---|
 | Display, touch, double tap to wake; Wi-Fi, Bluetooth, NFC | VoLTE: phh IMS registers on Iliad only with a P-CSCF given by hand, and calls fall back to 3G (`503 BEARER_RELEASED`); see `ims/README.md` |
-| SIM, LTE data, SMS, **calls with earpiece and microphone** | No system suspend on this firmware (blocked on purpose): about 160 mA with the screen off |
+| SIM, LTE data, SMS, **calls with earpiece and microphone** | No deep sleep on this firmware: about 62 mA with the screen off since build 2026-11-26 |
 | **GPS with a satellite fix** (14 satellites, 6 m, 15/11) | A SIM inserted with the phone on is only read after a restart (the modem has no hot swap) |
 | Both cameras, flash and torch, hardware video | A flash capture with the lens covered keeps the LED on |
 | Speaker, vibration, accelerometer, gyroscope, magnetometer, light and proximity sensor, charging (also Qi wireless) | |
