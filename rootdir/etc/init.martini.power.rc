@@ -156,6 +156,11 @@ on property:dev.bootcomplete=1
 on property:sys.boot_completed=1 && property:persist.vendor.martini.screenoff_groups=*
     write /sys/module/lumia_screenoff/parameters/groups ${persist.vendor.martini.screenoff_groups}
 
+# Groups that stay dropped while the screen is on (kernel
+# lumia_screenoff.on_groups, 0 = none). Not set by default, see device.mk.
+on property:sys.boot_completed=1 && property:persist.vendor.martini.screenon_groups=*
+    write /sys/module/lumia_screenoff/parameters/on_groups ${persist.vendor.martini.screenon_groups}
+
 on property:sys.boot_completed=1 && property:persist.vendor.martini.screenoff_max_khz=*
     write /sys/module/lumia_screenoff/parameters/max_freq ${persist.vendor.martini.screenoff_max_khz}
 
