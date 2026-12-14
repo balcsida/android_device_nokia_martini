@@ -401,13 +401,17 @@ PRODUCT_PACKAGES += \
 # init.martini.power.rc): handoff vote groups dropped while the screen is off.
 # 0x29 = bus + Krait rails + MMSS (930: 235 -> 159 mA). 0x6a9 adds the XO
 # voters (0x80), CE1 (0x200) and the GCC votes on the XO path (0x400), so the
-# RPM can shut XO down. Measured on the 930 overnight, cable out:
-# 81.5 mA with 0x29, 61.7 mA with 0x6a9.
-# XO never shuts down with a USB cable in. Rollback: 0x29.
+# RPM can shut XO down. 0x6b9 adds the vdd_dig vote of the clock framework
+# (0x10): held at the top corner it keeps the RPM out of vdd_min.
+# Measured on the 930 overnight, cable out (0x6b9: Wi-Fi on, no SIM):
+# 81.5 mA with 0x29, 61.7 mA with 0x6a9, 24.0 mA with 0x6b9. Airplane mode,
+# 2.5 minute phases: about 30 mA with 0x6a9, 8-12 mA with 0x6b9.
+# XO never shuts down with a USB cable in. Rollback: 0x6a9 or 0x29.
+# 0x02 (QDSS) changes nothing: 0x6bb measured the same as 0x6b9.
 # Never 0x04 (GPU/OCMEM): it hangs the ADSP. Never 0x40 with the XO groups: it
 # also drops the OCMEM/ADSP config clocks and the ADSP stays awake.
 PRODUCT_PROPERTY_OVERRIDES += \
-    persist.vendor.martini.screenoff_groups=0x6a9 \
+    persist.vendor.martini.screenoff_groups=0x6b9 \
     persist.vendor.martini.tzpc=1 \
     persist.vendor.martini.screenoff_max_khz=0
 

@@ -5,7 +5,7 @@
 | Works on the phone | Not yet |
 |---|---|
 | Display, touch, double tap to wake; Wi-Fi, Bluetooth, NFC | VoLTE: phh IMS registers on Iliad only with a P-CSCF given by hand, and calls fall back to 3G (`503 BEARER_RELEASED`); see `ims/README.md` |
-| SIM, LTE data, SMS, **calls with earpiece and microphone** | No system suspend on this firmware (blocked on purpose): about 160 mA with the screen off |
+| SIM, LTE data, SMS, **calls with earpiece and microphone** | No system suspend on this firmware (blocked on purpose): about 24 mA with the screen off (Wi-Fi on, no SIM, 14/12) |
 | **GPS with a satellite fix** (14 satellites, 6 m, 15/11) | A SIM inserted with the phone on is only read after a restart (the modem has no hot swap) |
 | Both cameras, flash and torch, hardware video | A flash capture with the lens covered keeps the LED on |
 | Speaker, vibration, accelerometer, gyroscope, magnetometer, light and proximity sensor, charging (also Qi wireless) | |
@@ -53,8 +53,10 @@ the 930):
   collapse through the same TrustZone call Windows uses and resume through
   the UEFI parking mailbox; with all four down the L2 goes off and the RPM
   gets the sleep set (kernel `lumia_tzpc`, `lumia_tzpc.l2=4` on the command
-  line). Always-on display 307 -> 255 mA. XO shutdown does not happen yet.
-  `setprop persist.vendor.martini.tzpc 0` turns it off;
+  line). Always-on display 307 -> 255 mA.
+  `setprop persist.vendor.martini.tzpc 0` turns it off. With the screen off
+  the RPM shuts XO down and reaches vdd_min (handoff groups in
+  `persist.vendor.martini.screenoff_groups`, see `device.mk`);
 - helpers: `libmartini-perflock` (power HAL boosts without
   mpdecision; it also holds the Adreno at 389 MHz or faster during touch,
   fling and launch boosts, `persist.vendor.perflock.gpu_floor_mhz`, 0 =
