@@ -57,7 +57,10 @@ the 930):
   line). Always-on display 307 -> 255 mA.
   `setprop persist.vendor.martini.tzpc 0` turns it off. With the screen off
   the RPM shuts XO down and reaches vdd_min (handoff groups in
-  `persist.vendor.martini.screenoff_groups`, see `device.mk`);
+  `persist.vendor.martini.screenoff_groups`, see `device.mk`).
+  `persist.vendor.martini.screenon_groups` keeps groups dropped with the
+  screen on too (not set by default, needs `on_groups` in the kernel:
+  277 -> 244 mA on the idle home screen with `0x31`);
 - helpers: `libmartini-perflock` (power HAL boosts without
   mpdecision; it also holds the Adreno at 389 MHz or faster during touch,
   fling and launch boosts, `persist.vendor.perflock.gpu_floor_mhz`, 0 =

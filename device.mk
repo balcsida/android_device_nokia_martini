@@ -415,6 +415,15 @@ PRODUCT_PROPERTY_OVERRIDES += \
     persist.vendor.martini.tzpc=1 \
     persist.vendor.martini.screenoff_max_khz=0
 
+# Screen on: persist.vendor.martini.screenon_groups is the mask of handoff
+# vote groups that stay dropped while the screen is on (init.martini.power.rc,
+# kernel lumia_screenoff.on_groups). Not set by default. It needs a kernel
+# with on_groups; on one without it the write fails and nothing else happens.
+# 0x31 = bus + vdd_dig + Krait rails. Measured on the 930, cable out, home
+# screen, brightness 100, Wi-Fi on, no SIM: 277 mA with 0, 244 mA with 0x31,
+# no display underruns. Only the idle home screen is tested, not video, games
+# or the camera. Try it with: setprop persist.vendor.martini.screenon_groups 0x31
+
 # Rootdir
 PRODUCT_PACKAGES += \
     fstab.martini \
