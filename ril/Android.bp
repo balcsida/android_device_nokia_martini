@@ -16,7 +16,8 @@ cc_binary {
 }
 
 // Sets the modem's "ims" profiles to IPv4v6 with the P-CSCF asked in the
-// PCO, for the IMS APN of phh IMS (see lumia-ims-profile.c).
+// PCO, for the IMS APN of phh IMS, and creates such a profile when the modem
+// has none (see lumia-ims-profile.c).
 cc_binary {
     name: "lumia-ims-profile",
     vendor: true,

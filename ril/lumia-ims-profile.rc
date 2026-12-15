@@ -1,6 +1,8 @@
 # One-shot: set the modem's "ims" 3GPP profiles to IPv4v6 with the P-CSCF
 # asked in the PCO, so that rild's profile lookup accepts Android's IMS APN
-# and the network returns the proxy. Talks only to qmuxd (radio group).
+# and the network returns the proxy. When the modem has no persistent "ims"
+# profile it creates one (persist.vendor.lumia.ims_profile_create=0 turns
+# that off). Talks only to qmuxd (radio group).
 service lumia-ims-profile /vendor/bin/lumia-ims-profile
     class main
     user radio
