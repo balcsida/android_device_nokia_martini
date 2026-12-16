@@ -5,7 +5,7 @@ the full list of what works: [giannoccarol.github.io/roms/lumia-930](https://gia
 
 | Works on the phone | Not yet |
 |---|---|
-| Display, touch, double tap to wake; Wi-Fi, Bluetooth, NFC | VoLTE: phh IMS registers on Iliad only with a P-CSCF given by hand, and calls fall back to 3G (`503 BEARER_RELEASED`); see `ims/README.md` |
+| Display, touch, double tap to wake; Wi-Fi, Bluetooth, NFC | VoLTE: only with a P-CSCF given by hand. On Yettel HU outgoing calls and SMS then run over IMS, incoming calls still arrive through 2G (15/12); on Iliad calls fall back to 3G (`503 BEARER_RELEASED`); see `ims/README.md` |
 | SIM, LTE data, SMS, **calls with earpiece and microphone** | No deep sleep on this firmware: about 62 mA with the screen off since build 2026-11-26 |
 | **GPS with a satellite fix** (14 satellites, 6 m, 15/11) | A SIM inserted with the phone on is only read after a restart (the modem has no hot swap) |
 | Both cameras, flash and torch, hardware video | A flash capture with the lens covered keeps the LED on |
@@ -68,7 +68,9 @@ the 930):
 - VoLTE through phh IMS ported to Android 11 (`ims/README.md`): the
   generic qcril is loaded by `libril-lumia-pcscf`, which adds the P-CSCF
   that qcril never reports, and `lumia-ims-profile` makes the modem's `ims`
-  profile usable (IPv4v6, P-CSCF in the PCO). Unverified on a 930;
+  profile usable (IPv4v6, P-CSCF in the PCO) or creates one when the modem
+  has none. On a 930 with Yettel HU outgoing calls and SMS work with the
+  P-CSCF set by hand; the wrapper has not run on a phone since its rewrite;
 - Wi-Fi/Bluetooth: Pronto with the phone's own NV, MAC and BD address
   provisioned into `/persist` from the Windows DPP partition
   (`init.martini.wifi.sh`, `init.qcom.bt.sh`);
@@ -341,7 +343,19 @@ Still open:
       (MultiMedia9 shares SLIMBUS_0_RX); a separate back end needs a kernel
       change;
 - [ ] camera: a flash capture with the lens covered never leaves the
-      preflash estimation and keeps the LED on until the daemon restarts.
+      preflash estimation and keeps the LED on until the daemon restarts;
+- [ ] VoLTE (`ims/README.md`): incoming calls over IMS (Yettel HU tells the
+      930 that IMS voice is not supported and pages it for a CS call), the
+      P-CSCF without the property (`libril-lumia-pcscf`, not run on a phone
+      since its rewrite), and the modem crash at the start that follows an
+      `adb reboot` while the phone is registered;
+- [ ] SIM hot swap: the modem reports no hot swap support for the slot
+      (QMI UIM card status). A QMI UIM power down and power up of the slot
+      brought the card back once, after it had been pulled and put back
+      with the phone running. It does not help a phone that was started
+      without a SIM (the power up fails at once), and a power up with the
+      slot empty leaves the slot dead until a restart, so nothing does it
+      automatically.
 
 To extract from the 930 Windows firmware (FFU or the phone's MainOS):
 
