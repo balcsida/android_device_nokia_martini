@@ -8,9 +8,9 @@
 // Key disabler for the capacitive keys (Synaptics F1A), used by LineageOS
 // to turn the keys off when the on-screen navigation bar is enabled.
 cc_binary {
-    name: "vendor.lineage.touch@1.0-service.martini",
-    init_rc: ["vendor.lineage.touch@1.0-service.martini.rc"],
-    defaults: ["hidl_defaults"],
+    name: "vendor.lineage.touch-service.martini",
+    init_rc: ["vendor.lineage.touch-service.martini.rc"],
+    vintf_fragments: ["vendor.lineage.touch-service.martini.xml"],
     relative_install_path: "hw",
     vendor: true,
     srcs: [
@@ -19,9 +19,7 @@ cc_binary {
     ],
     shared_libs: [
         "libbase",
-        "libbinder",
-        "libhidlbase",
-        "libutils",
-        "vendor.lineage.touch@1.0",
+        "libbinder_ndk",
+        "vendor.lineage.touch-V1-ndk",
     ],
 }

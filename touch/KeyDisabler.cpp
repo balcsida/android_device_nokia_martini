@@ -18,37 +18,35 @@
 
 #include "KeyDisabler.h"
 
+namespace aidl {
 namespace vendor {
 namespace lineage {
 namespace touch {
-namespace V1_0 {
-namespace implementation {
 
 constexpr const char kControlPath[] = "/sys/devices/f9924000.i2c/i2c-2/2-004b/0dbutton";
 
-// Methods from ::vendor::lineage::touch::V1_0::IKeyDisabler follow.
-Return<bool> KeyDisabler::isEnabled() {
+ndk::ScopedAStatus KeyDisabler::getEnabled(bool* _aidl_return) {
     std::string buf;
 
-    if (!android::base::ReadFileToString(kControlPath, &buf)) {
+    if (!::android::base::ReadFileToString(kControlPath, &buf)) {
         LOG(ERROR) << "Failed to read " << kControlPath;
-        return false;
+        return ndk::ScopedAStatus::fromExceptionCode(EX_UNSUPPORTED_OPERATION);
     }
 
-    return std::stoi(android::base::Trim(buf)) == 0;
+    *_aidl_return = ::android::base::Trim(buf) == "0";
+    return ndk::ScopedAStatus::ok();
 }
 
-Return<bool> KeyDisabler::setEnabled(bool enabled) {
-    if (!android::base::WriteStringToFile((enabled ? "0" : "1"), kControlPath)) {
+ndk::ScopedAStatus KeyDisabler::setEnabled(bool enabled) {
+    if (!::android::base::WriteStringToFile((enabled ? "0" : "1"), kControlPath)) {
         LOG(ERROR) << "Failed to write " << kControlPath;
-        return false;
+        return ndk::ScopedAStatus::fromExceptionCode(EX_UNSUPPORTED_OPERATION);
     }
 
-    return true;
+    return ndk::ScopedAStatus::ok();
 }
 
-}  // namespace implementation
-}  // namespace V1_0
 }  // namespace touch
 }  // namespace lineage
 }  // namespace vendor
+}  // namespace aidl
