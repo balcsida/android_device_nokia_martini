@@ -24,8 +24,11 @@
 /dev/block/platform/msm_sdcc.1/by-name/aboot        /aboot          emmc    defaults                                                        defaults
 /dev/block/platform/msm_sdcc.1/by-name/persistent   /persistent     emmc    defaults                                                        defaults
 
-# Compressed swap in RAM (zram, LZ4): 512 MB, about a third of the usable RAM;
-# one compression stream per core (all four cores run since SMP)
-/dev/block/zram0                                    none            swap    defaults                                                        zramsize=536870912,max_comp_streams=4
+# Compressed swap in RAM (zram, LZ4): 1 GB. Android 16 with Google apps
+# filled 512 MB within minutes on the 930 (17/12/2026: 438 MB swapped into
+# 148 MB of RAM, 3:1) and then dropped and reread its code pages, 22 GB of
+# eMMC reads in 20 minutes. The number of compression streams is set in
+# init.martini.rc.
+/dev/block/zram0                                    none            swap    defaults                                                        zramsize=1073741824
 
 # No microSD slot on the Lumia 930
