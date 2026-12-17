@@ -41,3 +41,14 @@ ro.vendor.extension_library=libmartini-perflock.so
 # VoLTE (phh IMS): let the 4G calling switch show without the carrier's
 # provisioning
 persist.dbg.volte_avail_ovr=1
+
+# dex2oat: two threads on cores 0-1 when an app is installed, restored or
+# compiled in the background. Unset, it takes all four cores and leaves
+# nothing for the app in front while the Play Store updates apps. The
+# compile at boot (boot-dex2oat) keeps all cores.
+dalvik.vm.dex2oat-threads=2
+dalvik.vm.dex2oat-cpu-set=0,1
+dalvik.vm.restore-dex2oat-threads=2
+dalvik.vm.restore-dex2oat-cpu-set=0,1
+dalvik.vm.background-dex2oat-threads=2
+dalvik.vm.background-dex2oat-cpu-set=0,1
