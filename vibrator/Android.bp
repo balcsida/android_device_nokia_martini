@@ -8,9 +8,9 @@
 // takes its input from LINEOUT2/LINEOUT4 of the WCD9320, its enable line is
 // PM8941 GPIO 8 (raised through timed_output/vibrator).
 cc_binary {
-    name: "android.hardware.vibrator@1.0-service.martini",
-    init_rc: ["android.hardware.vibrator@1.0-service.martini.rc"],
-    defaults: ["hidl_defaults"],
+    name: "android.hardware.vibrator-service.martini",
+    init_rc: ["android.hardware.vibrator-service.martini.rc"],
+    vintf_fragments: ["android.hardware.vibrator-service.martini.xml"],
     relative_install_path: "hw",
     vendor: true,
     srcs: [
@@ -18,12 +18,11 @@ cc_binary {
         "service.cpp",
     ],
     shared_libs: [
-        "android.hardware.vibrator@1.0",
+        "android.hardware.vibrator-V2-ndk",
         "libbase",
+        "libbinder_ndk",
         "libcutils",
-        "libhidlbase",
         "liblog",
         "libtinyalsa",
-        "libutils",
     ],
 }
