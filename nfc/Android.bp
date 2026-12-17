@@ -1,0 +1,99 @@
+//
+// Copyright (C) 2026 The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+// NFC for the Lumia 930. Its NXP PN544 speaks HCI, the protocol from before
+// NCI, and Android's NFC stack only speaks NCI. The service here is an NCI
+// controller in software: it takes the NCI commands of the stack and carries
+// them out with libnfc-nxp, the old NXP stack for this chip.
+
+// libnfc-nxp with the settings of this board (nfc_custom_config.h).
+cc_library_static {
+    name: "libnfc-nxp.martini",
+    vendor: true,
+    srcs: [":libnfc-nxp_srcs"],
+    header_libs: [
+        "libnfc-nxp_headers",
+        "libhardware_headers",
+        "libcutils_headers",
+        "liblog_headers",
+        "libutils_headers",
+    ],
+    export_header_lib_headers: ["libnfc-nxp_headers"],
+    local_include_dirs: ["."],
+    cflags: [
+        "-DNXP_MESSAGING",
+        "-DANDROID",
+        "-DNFC_TIMER_CONTEXT",
+        "-DNFC_CUSTOM_CONFIG_INCLUDE",
+        "-fno-strict-aliasing",
+        // Code from 2010 to 2012: let it build as it is.
+        "-Wno-error",
+        "-Wno-error=implicit-function-declaration",
+        "-Wno-error=implicit-int",
+        "-Wno-error=int-conversion",
+        "-Wno-error=incompatible-pointer-types",
+        "-Wno-error=incompatible-function-pointer-types",
+        "-Wno-unused-parameter",
+        "-Wno-unused-variable",
+        "-Wno-unused-function",
+        "-Wno-sign-compare",
+        "-Wno-missing-field-initializers",
+        "-Wno-pointer-sign",
+    ],
+    c_std: "gnu99",
+    arch: {
+        arm: {
+            instruction_set: "arm",
+        },
+    },
+}
+
+cc_defaults {
+    name: "nfc_martini_defaults",
+    vendor: true,
+    cflags: [
+        "-Wall",
+        "-Werror",
+    ],
+    header_libs: ["libhardware_headers"],
+    static_libs: ["libnfc-nxp.martini"],
+    shared_libs: [
+        "libcutils",
+        "liblog",
+    ],
+}
+
+cc_binary {
+    name: "android.hardware.nfc-service.martini",
+    defaults: ["nfc_martini_defaults"],
+    relative_install_path: "hw",
+    init_rc: ["android.hardware.nfc-service.martini.rc"],
+    vintf_fragments: ["android.hardware.nfc-service.martini.xml"],
+    srcs: [
+        "NciController.cpp",
+        "Nfc.cpp",
+        "Pn544.cpp",
+        "pn544_board.c",
+        "service.cpp",
+    ],
+    shared_libs: [
+        "android.hardware.nfc-V2-ndk",
+        "libbase",
+        "libbinder_ndk",
+    ],
+}
+
+// Bench tool: the chip alone, or the NCI controller without Android's stack.
+// Not installed by default.
+cc_binary {
+    name: "pn544_test",
+    defaults: ["nfc_martini_defaults"],
+    srcs: [
+        "NciController.cpp",
+        "Pn544.cpp",
+        "pn544_board.c",
+        "pn544_test.cpp",
+    ],
+}

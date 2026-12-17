@@ -1,0 +1,4 @@
+service vendor.nfc-martini /vendor/bin/hw/android.hardware.nfc-service.martini
+    class hal
+    user nfc
+    group nfc

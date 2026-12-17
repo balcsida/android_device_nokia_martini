@@ -369,9 +369,19 @@ PRODUCT_PACKAGES += \
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/ims/privapp-permissions-me.phh.ims.xml:$(TARGET_COPY_OUT_SYSTEM)/etc/permissions/privapp-permissions-me.phh.ims.xml
 
-# No NFC on Android 16: the NXP PN544 of the 930 is a pre-NCI (HCI) chip and
-# its stack (external/libnfc-nxp, the nxp variant of packages/apps/Nfc) ended
-# with LineageOS 18.1. No ANT+ either (the ANT HAL service is gone).
+# NFC: the NXP PN544 of the 930 is a pre-NCI (HCI) chip, and the stack that
+# drove it (the nxp variant of packages/apps/Nfc) ended with LineageOS 18.1.
+# The HAL in nfc/ is an NCI controller in software on top of the old chip
+# library (external/libnfc-nxp), so Android's own NFC stack reads tags with
+# it. A reader only: no card emulation (no HCE feature), no secure element.
+PRODUCT_PACKAGES += \
+    android.hardware.nfc-service.martini \
+    Tag
+
+PRODUCT_COPY_FILES += \
+    frameworks/native/data/etc/android.hardware.nfc.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.nfc.xml
+
+# No ANT+ (the ANT HAL service is gone).
 
 # Permissions
 PRODUCT_COPY_FILES += \

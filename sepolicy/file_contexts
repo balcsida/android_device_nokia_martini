@@ -10,6 +10,9 @@
 # Vibrator HAL (motor driven from the audio codec)
 /(vendor|system/vendor)/bin/hw/android\.hardware\.vibrator-service\.martini    u:object_r:hal_vibrator_martini_exec:s0
 
+# NFC HAL (software NCI controller for the PN544)
+/(vendor|system/vendor)/bin/hw/android\.hardware\.nfc-service\.martini        u:object_r:hal_nfc_default_exec:s0
+
 # IRadio 1.4 wrapper (radio/) and the legacy GNSS service (gnss/)
 /(vendor|system/vendor)/bin/hw/android\.hardware\.radio@1\.4-service\.martini  u:object_r:hal_radio_default_exec:s0
 /(vendor|system/vendor)/bin/hw/android\.hardware\.gnss@1\.0-service\.legacy    u:object_r:hal_gnss_default_exec:s0
