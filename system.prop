@@ -29,6 +29,11 @@ ro.ril.ext.ecclist=112,911,999,110,122,119,120,000,08,118
 # init.qcom.bt.sh writes the same address to Pronto with hci_qcomm_init -b
 ro.bt.bdaddr_path=/persist/bdaddr.txt
 
+# Camera: the HAL is HAL1 only. With this property the framework gives
+# camera2 apps (Arco, Aperture) a LEGACY level camera2 device over the
+# camera1 client; without it they find no camera.
+ro.camera.legacy_camera2_shim=true
+
 # Power HAL perf locks: libmartini-perflock applies them in place of
 # mpdecision (overrides libqti-perfd-client.so of the msm8974 common tree)
 ro.vendor.extension_library=libmartini-perflock.so
