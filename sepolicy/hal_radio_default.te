@@ -1,0 +1,2 @@
+# The IRadio 1.4 wrapper (radio/) is a client of rild's IRadio 1.1
+hal_client_domain(hal_radio_default, hal_telephony)
