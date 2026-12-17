@@ -30,6 +30,12 @@ on init
     write /dev/cpuset/background/cpus 0
     write /dev/cpuset/system-background/cpus 0-2
     write /dev/cpuset/restricted/cpus 0-1
+    # GPU floor during interaction, fling and launch boosts (389 MHz by
+    # default, persist.vendor.perflock.gpu_floor_mhz, 0 = off); the
+    # thermal limit (max_gpuclk, thermal-engine) stays above it in kgsl.
+    # Here and not in "on boot": the power HAL is started from the
+    # "on boot" of init.rc and writes the default level at once.
+    chown system system /sys/class/kgsl/kgsl-3d0/min_pwrlevel
 
 on boot
     # Double tap to wake switch, written by the power HAL (user system).
@@ -98,10 +104,6 @@ on boot
     chown system system /sys/devices/system/cpu/cpufreq/interactive/hispeed_freq
     chown system system /sys/devices/system/cpu/cpufreq/interactive/go_hispeed_load
     chown system system /sys/devices/system/cpu/cpufreq/interactive/io_is_busy
-    # GPU floor during interaction, fling and launch boosts (389 MHz by
-    # default, persist.vendor.perflock.gpu_floor_mhz, 0 = off); the
-    # thermal limit (max_gpuclk, thermal-engine) stays above it in kgsl.
-    chown system system /sys/class/kgsl/kgsl-3d0/min_pwrlevel
 
 on charger
     write /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor "powersave"
