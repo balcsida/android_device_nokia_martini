@@ -6,3 +6,5 @@ allow hal_power_default sysfs_devices_system_cpu:file rw_file_perms;
 # GPU floor (libmartini-perflock): kgsl min_pwrlevel, gpu_available_frequencies
 allow hal_power_default sysfs_kgsl:dir r_dir_perms;
 allow hal_power_default sysfs_kgsl:file rw_file_perms;
+# Performance profile chosen in the Lumia settings (libmartini-perflock)
+get_prop(hal_power_default, lumia_perf_prop)

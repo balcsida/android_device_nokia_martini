@@ -1,0 +1,2 @@
+# LumiaParts stores the performance profile
+set_prop(system_app, lumia_perf_prop)

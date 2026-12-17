@@ -1,0 +1,3 @@
+# Performance profiles (LumiaParts, libmartini-perflock)
+persist.sys.lumia.perf_profile u:object_r:lumia_perf_prop:s0 exact int
+ro.lumia.perf_profiles         u:object_r:lumia_perf_prop:s0 exact bool

@@ -15,4 +15,18 @@ cc_library_shared {
         "liblog",
     ],
     cflags: ["-Wall", "-Werror"],
+    // It starts detached threads: a dlclose() must not unmap it. The hint
+    // sessions of the power HAL open and close it every time.
+    ldflags: ["-Wl,-z,nodelete"],
+}
+
+// Device modes of the QTI power HAL (qtipower mode_ext_lib): Battery Saver,
+// for the performance profiles of libmartini-perflock.
+cc_library_static {
+    name: "libmartini-power-mode",
+    defaults: ["android.hardware.power-ndk_shared"],
+    vendor: true,
+    srcs: ["power-mode.cpp"],
+    shared_libs: ["libbase"],
+    cflags: ["-Wall", "-Werror"],
 }

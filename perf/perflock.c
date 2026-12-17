@@ -41,7 +41,7 @@
  * for the life of the lock (at most GPU_FLOOR_MAX_MS) and at least
  * GPU_FLOOR_TAIL_MS. kgsl keeps the thermal limit (max_gpuclk) above
  * min_pwrlevel, so the floor never overrides a thermal-engine step. No floor
- * while a lock caps the CPU maximum (power save and bias power profiles).
+ * while the CPU maximum is capped (Power save and Efficiency profiles).
  *
  * Continuous gestures: power-8974.c renews one handle for all interaction
  * hints (500 ms, accepted at most every 250 ms; the framework sends them at
@@ -53,6 +53,20 @@
  * GESTURE_HOLD_MS, so a short pause of the finger does not drop the CPU
  * between two hints. No lock outlives its last request by more than
  * LOCK_MAX_MS, no GPU floor by more than GPU_FLOOR_MAX_MS.
+ *
+ * Performance profiles: LineageOS 23.2 has no PerformanceManager and its
+ * power HAL no profile hint, so the profiles of the Lumia settings app are
+ * applied here. The app stores the choice in persist.sys.lumia.perf_profile
+ * (the lineage-sdk numbers of 18.1) and a thread waits on that property. The
+ * power HAL passes Battery Saver on (Mode::LOW_POWER, power-mode.cpp,
+ * perflock_set_low_power()): it uses Power save whatever the choice is. The
+ * limits are those power-8974.c asked for on 18.1 (VV as in the opcodes):
+ *   0  Power save    maximum 0x0A; the requests of the HAL are ignored
+ *   3  Efficiency    maximum 0x0A; boosts apply within it
+ *   1  Balanced      no limit
+ *   4  Quick         minimum 0x0B
+ *   2  Performance   minimum = highest frequency; the requests of the HAL
+ *                    are ignored but for the GPU floor
  *
  * Baselines: when the library is loaded it writes the full frequency range
  * and the governor values of init (vendor.perflock.base.* properties, set
@@ -73,6 +87,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <pthread.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -111,6 +126,19 @@
 #define GESTURE_MIN_MS 600
 #define GESTURE_HOLD_MS 800
 #define LOCK_MAX_MS 5000
+
+/* Performance profiles (see the top of the file) */
+#define PROFILE_PROP "persist.sys.lumia.perf_profile"
+#define PROFILE_CAP_VALUE 0x0A
+#define PROFILE_FLOOR_VALUE 0x0B
+
+enum {
+    PROFILE_POWER_SAVE = 0,
+    PROFILE_BALANCED = 1,
+    PROFILE_HIGH_PERFORMANCE = 2,
+    PROFILE_BIAS_POWER_SAVE = 3,
+    PROFILE_BIAS_PERFORMANCE = 4,
+};
 
 enum tunable { T_TIMER_RATE, T_HISPEED_FREQ, T_GO_HISPEED_LOAD, T_IO_IS_BUSY, NR_TUNABLES };
 
@@ -163,6 +191,13 @@ static int gpu_freqs[MAX_GPU_LEVELS], nr_gpu_levels;
 static int gpu_default_level = -1;
 static int cur_gpu_level = -1;
 static struct timespec gpu_tail; /* GPU_FLOOR_TAIL_MS after the last boost */
+
+static int user_profile = PROFILE_BALANCED;   /* the property */
+static int low_power;                         /* Battery Saver */
+static int active_profile = PROFILE_BALANCED; /* the one applied */
+static int profile_min, profile_max;          /* kHz, 0 = no limit */
+static int profile_quiet;                     /* the locks are ignored */
+static int profile_thread_started;
 
 static int ts_before(const struct timespec* a, const struct timespec* b) {
     return a->tv_sec < b->tv_sec || (a->tv_sec == b->tv_sec && a->tv_nsec < b->tv_nsec);
@@ -292,10 +327,13 @@ static void load_frequencies(void) {
     load_gpu_levels();
 }
 
+static void start_profile_thread_locked(void);
+
 /* At load time, before the power HAL asks for anything */
 __attribute__((constructor)) static void perflock_init(void) {
     pthread_mutex_lock(&lock);
     load_frequencies();
+    start_profile_thread_locked();
     pthread_mutex_unlock(&lock);
 }
 
@@ -398,7 +436,8 @@ static void apply_locks(void) {
         newest[t] = 0;
     }
 
-    for (int i = 0; i < MAX_LOCKS; i++) {
+    /* Power save and Performance: the profile alone decides */
+    for (int i = 0; i < MAX_LOCKS && !profile_quiet; i++) {
         struct perf_lock* l = &locks[i];
         if (!l->handle) continue;
         for (int cpu = 0; cpu < NR_CPUS; cpu++) {
@@ -415,6 +454,8 @@ static void apply_locks(void) {
     }
 
     for (int cpu = 0; cpu < NR_CPUS; cpu++) {
+        if (profile_min > min[cpu]) min[cpu] = profile_min;
+        if (profile_max && profile_max < max[cpu]) max[cpu] = profile_max;
         if (min[cpu] > max[cpu]) min[cpu] = max[cpu];
         /* keep min <= max at every step: lower first, then raise */
         if (max[cpu] < cur_max[cpu]) {
@@ -514,6 +555,103 @@ static void start_timer_locked(void) {
     timer_started = 1;
 }
 
+/* Called with the mutex held: the limits of the profile in use */
+static void update_profile(void) {
+    int profile = low_power ? PROFILE_POWER_SAVE : user_profile;
+    int min = 0, max = 0, quiet = 0;
+
+    switch (profile) {
+        case PROFILE_POWER_SAVE:
+            max = opcode_freq(PROFILE_CAP_VALUE);
+            quiet = 1;
+            break;
+        case PROFILE_BIAS_POWER_SAVE:
+            max = opcode_freq(PROFILE_CAP_VALUE);
+            break;
+        case PROFILE_BIAS_PERFORMANCE:
+            min = opcode_freq(PROFILE_FLOOR_VALUE);
+            break;
+        case PROFILE_HIGH_PERFORMANCE:
+            min = cpu_max_hw;
+            quiet = 1;
+            break;
+        default:
+            profile = PROFILE_BALANCED;
+            break;
+    }
+    if (profile == active_profile && min == profile_min && max == profile_max) return;
+
+    ALOGI("profile %d%s: minimum %d kHz, maximum %d kHz (0 = no limit)", profile,
+          low_power ? " (Battery Saver)" : "", min, max);
+    active_profile = profile;
+    profile_min = min;
+    profile_max = max;
+    profile_quiet = quiet;
+    apply_locks();
+}
+
+/* The choice of the user: read at start and whenever the property changes */
+static void* profile_thread(void* arg) {
+    const prop_info* pi = NULL;
+    uint32_t serial = 0;     /* of the property, once it exists */
+    uint32_t any_serial = 0; /* of all properties, until then */
+
+    (void)arg;
+    for (;;) {
+        char value[PROP_VALUE_MAX];
+        int profile = PROFILE_BALANCED;
+
+        if (__system_property_get(PROFILE_PROP, value) > 0) {
+            char* end = NULL;
+            long v = strtol(value, &end, 10);
+            if (end != value && !*end && v >= 0 && v <= PROFILE_BIAS_PERFORMANCE)
+                profile = (int)v;
+        }
+        pthread_mutex_lock(&lock);
+        user_profile = profile;
+        update_profile();
+        pthread_mutex_unlock(&lock);
+
+        /*
+         * Sleep until the property changes. It does not exist before the
+         * first choice, nor before /data is mounted: wait for any property
+         * then. A serial of 0 never matches, so the first wait returns at
+         * once and the value is read again: no change is missed.
+         */
+        if (!pi) pi = __system_property_find(PROFILE_PROP);
+        if (pi) {
+            __system_property_wait(pi, serial, &serial, NULL);
+        } else {
+            uint32_t before = any_serial;
+            __system_property_wait(NULL, any_serial, &any_serial, NULL);
+            /* no property area to wait on: look again later */
+            if (any_serial == before) sleep(5);
+        }
+    }
+    return NULL;
+}
+
+static void start_profile_thread_locked(void) {
+    pthread_t thread;
+
+    if (profile_thread_started) return;
+    if (pthread_create(&thread, NULL, profile_thread, NULL)) {
+        ALOGE("cannot start the profile thread");
+        return;
+    }
+    pthread_detach(thread);
+    profile_thread_started = 1;
+}
+
+/* Battery Saver, from the power HAL (Mode::LOW_POWER, power-mode.cpp) */
+void perflock_set_low_power(int enabled) {
+    pthread_mutex_lock(&lock);
+    load_frequencies();
+    low_power = enabled != 0;
+    update_profile();
+    pthread_mutex_unlock(&lock);
+}
+
 static struct perf_lock* find_lock(int handle) {
     if (handle <= 0) return NULL;
     for (int i = 0; i < MAX_LOCKS; i++)
@@ -580,7 +718,7 @@ int perf_lock_acq(int handle, int duration, int list[], int numArgs) {
             if (ts_before(&gpu_tail, &tail)) gpu_tail = tail;
         }
     } else {
-        /* profiles and video hints: never a GPU floor */
+        /* locks without a timeout (video hints): never a GPU floor */
         l->gpu_floor = 0;
     }
 
@@ -605,11 +743,41 @@ int perf_lock_rel(int handle) {
     return l ? 0 : -1;
 }
 
-/* Named hints are a perfd feature of later SoCs: power-8974.c never uses them */
+/*
+ * Named hints are a perfd feature of later SoCs: power-8974.c never uses
+ * them. The common code of the HAL sends two at every screen on and off, so
+ * the answer is "no handle" (0) and not an error (-1), which it would log.
+ */
 int perf_hint(int hint, const char* pkg, int duration, int type) {
     (void)hint;
     (void)pkg;
     (void)duration;
     (void)type;
-    return -1;
+    return 0;
+}
+
+/*
+ * perfd settings, asked for by the hint sessions of the power HAL
+ * (vendor.debug.enable.adpf): here they are plain system properties.
+ */
+int perf_get_prop_extn(const char* prop, char* value, size_t size, const char* def) {
+    char buf[PROP_VALUE_MAX] = {0};
+
+    if (!value || !size) return -1;
+    if (!prop || __system_property_get(prop, buf) <= 0)
+        snprintf(buf, sizeof(buf), "%s", def ? def : "");
+    snprintf(value, size, "%s", buf);
+    return 0;
+}
+
+/* The same question in the form utils.c of the HAL asks it (its PropVal) */
+struct perf_prop_val {
+    char value[PROP_VALUE_MAX];
+};
+
+struct perf_prop_val perf_get_prop(const char* prop, const char* def) {
+    struct perf_prop_val v;
+
+    perf_get_prop_extn(prop, v.value, sizeof(v.value), def);
+    return v;
 }

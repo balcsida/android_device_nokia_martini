@@ -1,0 +1,3 @@
+# Performance profile chosen in the Lumia settings app (LumiaParts, a system
+# app) and read by the perf lock library in the power HAL
+system_public_prop(lumia_perf_prop)
