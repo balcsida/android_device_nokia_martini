@@ -4,12 +4,12 @@
 
      SPDX-License-Identifier: Apache-2.0
 -->
-<!-- phh IMS (ims/): the app shares the system uid and is platform signed;
-     list its privileged permissions anyway. Android 11 has no
-     SCHEDULE_EXACT_ALARM, which the app also requests. -->
+<!-- phh IMS (packages/apps/PhhIms): the app is platform signed; list its
+     privileged permissions. -->
 <permissions>
     <privapp-permissions package="me.phh.ims">
         <permission name="android.permission.READ_PRIVILEGED_PHONE_STATE"/>
         <permission name="android.permission.MODIFY_PHONE_STATE"/>
+        <permission name="android.permission.SCHEDULE_EXACT_ALARM"/>
     </privapp-permissions>
 </permissions>
