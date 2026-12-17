@@ -30,6 +30,14 @@ on init
     write /dev/cpuset/background/cpus 0
     write /dev/cpuset/system-background/cpus 0-2
     write /dev/cpuset/restricted/cpus 0-1
+    # CPU weight of the cpuctl groups. Android 16 leaves every group at 1024
+    # (it expects uclamp, which this kernel does not have), so all background
+    # apps together weigh as much as the app in front. Background gets the 52
+    # that Android gave bg_non_interactive up to 7.x; system background work
+    # and dex2oat get less than a full weight too.
+    write /dev/cpuctl/background/cpu.shares 52
+    write /dev/cpuctl/system-background/cpu.shares 256
+    write /dev/cpuctl/dex2oat/cpu.shares 128
     # GPU floor during interaction, fling and launch boosts (389 MHz by
     # default, persist.vendor.perflock.gpu_floor_mhz, 0 = off); the
     # thermal limit (max_gpuclk, thermal-engine) stays above it in kgsl.
@@ -44,9 +52,13 @@ on boot
     chmod 0660 /sys/devices/f9924000.i2c/i2c-2/2-004b/wake_gesture
 
     # cpu-boost only sees the migrations of tasks whose cpuctl group has
-    # notify_on_migrate: all tasks are in the root group on this kernel, so
-    # without it boost_ms and sync_threshold never act (as on msm8974-common).
+    # notify_on_migrate, so without it boost_ms and sync_threshold never act
+    # (as on msm8974-common). On Android 16 the apps are in the groups below
+    # the root group, and a new group starts at 0: set it for the app in
+    # front and for the foreground too.
     write /dev/cpuctl/cpu.notify_on_migrate 1
+    write /dev/cpuctl/top-app/cpu.notify_on_migrate 1
+    write /dev/cpuctl/foreground/cpu.notify_on_migrate 1
 
     # The vendor.perflock.base.* values are the baselines libmartini-perflock
     # restores when the power HAL starts (perf/perflock.c): keep them equal
@@ -146,7 +158,9 @@ on property:dev.bootcomplete=1
     # bfq waits on the queue of the process that wrote before it serves the
     # journal commit, so every database commit of an app pays for it; with
     # slice_idle 0 that goes away but writers still double the start times.
-    setprop sys.io.scheduler "row"
+    # Written here: LineageOS 23.2 has no "on property:sys.io.scheduler"
+    # any more, and the kernel's default is noop.
+    write /sys/block/mmcblk0/queue/scheduler row
     setprop vendor.post_boot.parsed 1
 
 # Screen-off power without system suspend (kernel lumia_screenoff): while fb0
