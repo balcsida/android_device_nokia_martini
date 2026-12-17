@@ -23,8 +23,8 @@ on post-fs-data
     mkdir /data/misc/sensors 0775 system system
     restorecon_recursive /data/misc/sensors
 
-# Persistent properties are loaded during post-fs-data, before the
-# framework (and the sensors HAL in system_server) starts
+# Persistent properties are loaded during post-fs-data, before the sensors
+# service (class hal, started at "boot") loads the HALs
 on property:persist.vendor.martini.ssc=0
     mount none /vendor/etc/sensors/hals-martini.conf /vendor/etc/sensors/hals.conf bind
 

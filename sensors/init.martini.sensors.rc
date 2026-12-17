@@ -1,0 +1,19 @@
+#
+# Copyright (C) 2026 The LineageOS Project
+#
+# SPDX-License-Identifier: Apache-2.0
+#
+
+# The sensors service of hardware/interfaces with the input group added:
+# sensors.martini reads the APDS-9930 light/proximity events from
+# /dev/input. On LineageOS 18.1 system_server loaded the HAL and had the
+# group. init reads /vendor/etc/init in name order, so this file comes after
+# android.hardware.sensors@1.0-service.rc and may override its service.
+service vendor.sensors-hal-1-0 /vendor/bin/hw/android.hardware.sensors@1.0-service
+    override
+    interface android.hardware.sensors@1.0::ISensors default
+    class hal
+    user system
+    group system wakelock uhid context_hub input
+    capabilities BLOCK_SUSPEND
+    rlimit rtprio 10 10

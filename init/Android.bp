@@ -8,9 +8,6 @@ cc_library_static {
     name: "libinit_martini",
     recovery_available: true,
     srcs: ["init_martini.cpp"],
-    include_dirs: [
-        "system/core/base/include",
-        "system/core/init",
-    ],
+    include_dirs: ["system/core/init"],
     static_libs: ["libbase"],
 }

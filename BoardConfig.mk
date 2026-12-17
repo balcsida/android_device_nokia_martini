@@ -30,6 +30,7 @@ TARGET_NO_RADIOIMAGE := true
 
 # Platform
 TARGET_BOARD_PLATFORM := msm8974
+TARGET_BOARD_PLATFORM_GPU := qcom-adreno330
 
 # Architecture
 TARGET_ARCH := arm
@@ -62,6 +63,8 @@ BOARD_KERNEL_CMDLINE := androidboot.hardware=martini androidboot.bootdevice=msm_
 # with all the cores collapsed the L2 may go off and the RPM gets the sleep
 # set. Read at boot only; init turns the collapse itself on (power.rc).
 BOARD_KERNEL_CMDLINE += lumia_tzpc.l2=4
+# APEX: the payload images are loop devices with partitions
+BOARD_KERNEL_CMDLINE += loop.max_part=7
 # SELinux is permissive from the command line during bring-up (see the
 # SELinux section below); MARTINI_SELINUX_ENFORCING=true leaves it out.
 ifneq ($(MARTINI_SELINUX_ENFORCING),true)
@@ -76,11 +79,10 @@ BOARD_MKBOOTIMG_ARGS := --ramdisk_offset 0x04000000 --tags_offset 0x03e00000
 BOARD_RAMDISK_USE_XZ := true
 TARGET_KERNEL_SOURCE := kernel/nokia/msm8974
 TARGET_KERNEL_CONFIG := lineage_martini_defconfig
+# Kernel 3.4 builds with GCC 4.9 only
+TARGET_KERNEL_CLANG_COMPILE := false
 TARGET_KERNEL_ADDITIONAL_FLAGS := \
     HOSTCFLAGS="-fuse-ld=lld -Wno-unused-command-line-argument"
-
-# ANT+
-BOARD_ANT_WIRELESS_DEVICE := "vfs-prerelease"
 
 # Audio
 AUDIO_FEATURE_ENABLED_COMPRESS_VOIP := false
@@ -92,16 +94,18 @@ AUDIO_FEATURE_ENABLED_FLUENCE := true
 AUDIO_FEATURE_ENABLED_FM_POWER_OPT := true
 AUDIO_FEATURE_ENABLED_HFP := true
 AUDIO_FEATURE_ENABLED_HWDEP_CAL := true
-AUDIO_FEATURE_ENABLED_MULTI_VOICE_SESSIONS := true
+# No AUDIO_FEATURE_ENABLED_MULTI_VOICE_SESSIONS: with it the HAL waits for
+# the "vsid" and "call_state" parameters that qcril sends through
+# AudioSystem, and a vendor process cannot reach AudioSystem on Android 16
+# (libshims/libshim_audiosystem.cpp). Without it the HAL starts the voice
+# call itself when the call mode is set. TODO: verify call audio on the phone.
 AUDIO_FEATURE_ENABLED_NEW_SAMPLE_RATE := true
 AUDIO_FEATURE_ENABLED_PROXY_DEVICE := true
 BOARD_USES_ALSA_AUDIO := true
 USE_CUSTOM_AUDIO_POLICY := 1
 
-# Binder
-TARGET_USES_64_BIT_BINDER := true
-
 # Bluetooth
+BOARD_HAVE_BLUETOOTH := true
 BOARD_HAVE_BLUETOOTH_QCOM := true
 BOARD_BLUETOOTH_BDROID_BUILDCFG_INCLUDE_DIR := $(DEVICE_PATH)/bluetooth
 
@@ -110,13 +114,19 @@ BUILD_BROKEN_DUP_RULES := true
 # The camera stack blobs of the vendor tree are copied as files
 BUILD_BROKEN_ELF_PREBUILT_PRODUCT_COPY_FILES := true
 
+# Camera: the framework keeps a client for HAL1 cameras (frameworks/av and
+# frameworks/base patches of the LG F300 port of LineageOS 23.2)
+$(call soong_config_set,camera,legacy_hal1,true)
+# Video frames go from the camera HAL to the encoder as native handles
+# (VideoNativeHandleMetadata). The camera HAL only builds this way, and the
+# video encoder and decoder of the media HAL must agree with it. LineageOS
+# 18.1 set this for every Qualcomm board.
+TARGET_USES_MEDIA_EXTENSIONS := true
+
 # FM radio: the WCN3680 FM core (kernel radio-iris on the APPS_FM SMD
 # channel, see device.mk). Builds the Qualcomm FM JNI
 # (vendor/qcom/opensource/libfmjni) for packages/apps/FMRadio.
 BOARD_HAVE_QCOM_FM := true
-
-# Charger
-BOARD_HEALTHD_CUSTOM_CHARGER_RES := $(MSM8974_COMMON_PATH)/charger/images
 
 # Dexpreopt
 WITH_DEXPREOPT_DEBUG_INFO := false
@@ -153,23 +163,21 @@ TARGET_CONTINUOUS_SPLASH_ENABLED := true
 TARGET_DISABLE_POSTRENDER_CLEANUP := true
 TARGET_USES_ION := true
 
-# HIDL
+# HIDL. Android 16 enforces the manifest. The framework matrix names the old
+# HIDL services that the platform matrices no longer list (lights, memtrack,
+# the RIL OEM hook).
 DEVICE_MANIFEST_FILE := $(DEVICE_PATH)/manifest.xml
-# LiveDisplay (MDSS PCC) is not built in the software graphics mode
-# (TARGET_MARTINI_GRAPHICS=software from the environment, see device.mk)
-ifneq ($(TARGET_MARTINI_GRAPHICS),software)
-DEVICE_MANIFEST_FILE += $(DEVICE_PATH)/configs/vintf/livedisplay.xml
-endif
+DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE := $(DEVICE_PATH)/framework_compatibility_matrix.xml
 
 # Init
-TARGET_INIT_VENDOR_LIB := //$(DEVICE_PATH):libinit_martini
+$(call soong_config_set,libinit,vendor_init_lib,//$(DEVICE_PATH):libinit_martini)
 TARGET_RECOVERY_DEVICE_MODULES := libinit_martini
 
 # Lights (backlight-only HAL in liblight/)
 TARGET_PROVIDES_LIBLIGHT := true
 
-# Legacy memfd
-TARGET_HAS_MEMFD_BACKPORT := true
+# OTA: one slot (Android 16 builds A/B packages unless told otherwise)
+AB_OTA_UPDATER := false
 
 # Partitions (provisional: Android partitions are created in Data, see README)
 BOARD_BOOTIMAGE_PARTITION_SIZE     := 33554432
@@ -178,16 +186,22 @@ BOARD_CACHEIMAGE_PARTITION_SIZE    := 268435456
 BOARD_PERSISTIMAGE_PARTITION_SIZE  := 33554432
 BOARD_SYSTEMIMAGE_PARTITION_SIZE   := 3221225472
 BOARD_USERDATAIMAGE_PARTITION_SIZE := 8589934592
-BOARD_ROOT_EXTRA_FOLDERS := firmware persist
+# metadata: mount point of a tmpfs (init.martini.rc) for the feature flag
+# storage of aconfigd. The metadata partition of the installer layout has
+# 2 MiB and is not used.
+BOARD_ROOT_EXTRA_FOLDERS := firmware persist metadata
 
 # Power
-TARGET_USES_INTERACTION_BOOST := true
+$(call soong_config_set_bool,qtipower,interaction_boost,true)
 # Double tap to wake: the power HAL writes the Synaptics driver's switch.
 # Same controller (BLSP1 QUP2, cell-index 2, so i2c-2) and address (0x4b) as
 # on the 1520; the Windows touch settings of the 930 enable the wakeup
 # gesture (WakeupGestureSupported/EnableWakeupGesture = 1). Unverified on
 # the phone.
-TARGET_TAP_TO_WAKE_NODE := "/sys/devices/f9924000.i2c/i2c-2/2-004b/wake_gesture"
+$(call soong_config_set,qtipower,tap_to_wake_node,/sys/devices/f9924000.i2c/i2c-2/2-004b/wake_gesture)
+# Battery Saver (Mode::LOW_POWER) goes to libmartini-perflock for the
+# performance profiles: perf/power-mode.cpp.
+$(call soong_config_set,qtipower,mode_ext_lib,libmartini-power-mode)
 
 # Properties
 TARGET_SYSTEM_PROP += $(MSM8974_COMMON_PATH)/system.prop $(DEVICE_PATH)/system.prop
@@ -229,23 +243,16 @@ include device/qcom/sepolicy-legacy/sepolicy.mk
 BOARD_SEPOLICY_DIRS += \
     $(MSM8974_COMMON_PATH)/sepolicy \
     $(DEVICE_PATH)/sepolicy
-# SwiftShader (software and mdss graphics modes) compiles shaders to
-# executable memory (1520 denials: execmem in surfaceflinger and
-# system_server). system/sepolicy reads the PRODUCT_ variable for
-# system_server; surfaceflinger is in sepolicy-swiftshader/.
-ifneq ($(filter software mdss,$(TARGET_MARTINI_GRAPHICS)),)
-PRODUCT_REQUIRES_INSECURE_EXECMEM_FOR_SWIFTSHADER := true
-BOARD_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy-swiftshader
-endif
+# The property of the performance profile: written by a system app, read
+# by the power HAL.
+SYSTEM_EXT_PUBLIC_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/system_ext/public
+SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/system_ext/private
+# The pre-Treble labels of device/qcom/sepolicy-legacy do not pass the
+# neverallow checks of Android 16 (the LG F300 port of 23.2 sets the same).
+SELINUX_IGNORE_NEVERALLOWS := true
 
-# Shims
-TARGET_LD_SHIM_LIBS := \
-    /system/vendor/lib/libril-qc-qmi-1.so|libaudioclient_shim.so
-
-# NFC: libnfc-nxp configuration from nfc/nfc_custom_config.h. libnfc-nxp
-# looks for it among the copied headers, so LOCAL_COPY_HEADERS is needed.
-TARGET_HAS_NFC_CUSTOM_CONFIG := true
-BUILD_BROKEN_USES_BUILD_COPY_HEADERS := true
+# Shims: the linker of Android 16 has no TARGET_LD_SHIM_LIBS. The shim is a
+# DT_NEEDED entry of the blob instead (vendor tree, libril-qc-qmi-1.so).
 
 # Wifi
 BOARD_HAS_QCOM_WLAN              := true
@@ -264,6 +271,7 @@ TARGET_DISABLE_WCNSS_CONFIG_COPY := true
 TARGET_USES_QCOM_WCNSS_QMI       := false
 WIFI_DRIVER_FW_PATH_STA          := "sta"
 WIFI_DRIVER_FW_PATH_AP           := "ap"
+WIFI_HIDL_FEATURE_DISABLE_AP_MAC_RANDOMIZATION := true
 WIFI_HIDL_UNIFIED_SUPPLICANT_SERVICE_RC_ENTRY := true
 WPA_SUPPLICANT_VERSION           := VER_0_8_X
 

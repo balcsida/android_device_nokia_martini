@@ -2,18 +2,23 @@
 
 import /vendor/etc/init/hw/init.martini.qcom.rc
 
+# ro.zygote is zygote32 and the BoringSSL self test scripts for it are links
+# to the zygote64_32 ones. init does not follow links: import the targets.
+import /system/etc/init/hw/init.boringssl.zygote64_32.rc
+import /vendor/etc/boringssl_self_test.zygote64_32.rc
+
+on early-init
+    # The metadata partition of the installer layout is 2 MiB, too small for
+    # what Android 16 keeps there (aconfig storage). /metadata is a tmpfs,
+    # mounted before aconfigd fills it at early-init.
+    mount tmpfs tmpfs /metadata nosuid nodev noexec mode=0755,uid=0,gid=0,rootcontext=u:object_r:metadata_file:s0
+
 on fs
     # Windows provisioning partition, read-only (init.martini.wifi.sh)
     mkdir /mnt/vendor/dpp 0500 root root
     mount_all /vendor/etc/fstab.martini --early
-    start hwservicemanager
 
 on late-fs
-    start hwservicemanager
-    start servicemanager
-    start surfaceflinger
-    start configstore-hal-1-0
-    start gralloc-2-0
     mount_all /vendor/etc/fstab.martini --late
 
 # Factory reset protection: the persistent partition node is owned by system
