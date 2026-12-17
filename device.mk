@@ -600,8 +600,10 @@ PRODUCT_SYSTEM_DEFAULT_PROPERTIES += \
 # 408, Messaging 422 -> 380, Calendar 476 -> 443, Jelly 769 -> 723, Recorder
 # 290 -> 269. Not the large ones: Files and Music start faster with their
 # profile. The list is here because this product does not inherit msm8974.mk
-# of the common tree.
+# of the common tree. The launcher is in it since 23.2: it is no default
+# there and came out of the build as "verify", which is interpreted code.
 PRODUCT_DEXPREOPT_SPEED_APPS += \
+    Launcher3QuickStep \
     Settings \
     Dialer \
     TeleService \
