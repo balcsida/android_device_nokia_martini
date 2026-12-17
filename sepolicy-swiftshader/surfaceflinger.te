@@ -1,3 +1,0 @@
-# Only in the software and mdss graphics modes (BoardConfig.mk): OpenGL ES
-# from SwiftShader, whose shader JIT needs executable memory
-allow surfaceflinger self:process execmem;
