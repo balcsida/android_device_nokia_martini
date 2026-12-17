@@ -4,12 +4,43 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 
-// From device/oppo/msm8974-common/libshims: the Qualcomm RIL blob
-// (libril-qc-qmi-1.so) still calls AudioSystem::setErrorCallback.
+// Android 16 has no linker shims (TARGET_LD_SHIM_LIBS) and always isolates
+// vendor processes from the system libraries. A shim is a DT_NEEDED entry of
+// the blob that needs it (patchelf, vendor/nokia/martini/tools).
+
+// The Qualcomm RIL blob (libril-qc-qmi-1.so) links AudioSystem of libmedia,
+// which a vendor process cannot load: this stand-in takes its place.
 cc_library_shared {
-    name: "libaudioclient_shim",
-    srcs: ["libaudioclient_shim.cpp"],
-    shared_libs: ["libaudioclient"],
+    name: "libshim_audiosystem",
+    srcs: ["libshim_audiosystem.cpp"],
+    shared_libs: [
+        "liblog",
+        "libutils",
+    ],
+    vendor: true,
+}
+
+// android_atomic_* as functions, which libcutils exported until they became
+// inline: libmmcamera_wavelet_lib.so imports android_atomic_acquire_load.
+cc_library_shared {
+    name: "libshim_atomic",
+    srcs: ["atomic.cpp"],
+    vendor: true,
+}
+
+// CameraParameters of AOSP for the camera HAL (QCamera2 of msm8974-common),
+// which is a vendor library and cannot load libcamera_client.
+cc_library_shared {
+    name: "libshim_camera_parameters",
+    srcs: ["camera_parameters/CameraParameters.cpp"],
+    local_include_dirs: ["camera_parameters/include"],
+    export_include_dirs: ["camera_parameters/include"],
+    header_libs: ["libsystem_headers"],
+    shared_libs: [
+        "liblog",
+        "libutils",
+    ],
+    compile_multilib: "32",
     vendor: true,
 }
 
@@ -30,4 +61,13 @@ cc_library_shared {
     srcs: ["sensor1shim.c"],
     shared_libs: ["libdl"],
     vendor: true,
+}
+
+// The camera modules link libstdc++.so; a vendor process only finds bionic's
+// as libstdc++_vendor.so.
+install_symlink {
+    name: "libstdc++_vendor_link",
+    vendor: true,
+    installed_location: "lib/libstdc++.so",
+    symlink_target: "libstdc++_vendor.so",
 }
