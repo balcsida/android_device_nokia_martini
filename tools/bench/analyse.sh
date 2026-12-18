@@ -2,6 +2,17 @@
 # usage: analyse.sh <dir>     prints the numbers of a directory that run.sh wrote
 D=$1
 here=$(cd "$(dirname "$0")" && pwd)
+if [ -f "$D/shade.txt" ]; then
+  grep -v "^# round" "$D/shade.txt"
+  echo
+  awk -f "$here/frames.awk" "$D"/fs-*.txt
+  if [ -s "$D/sysui.trace" ]; then
+    echo
+    echo "SystemUI profile in $D/sysui.trace, for example:"
+    echo "  python3 $here/arttrace.py busy $D/sysui.trace --min 100"
+  fi
+  exit 0
+fi
 [ -f "$D/sample.txt" ] || { echo "usage: analyse.sh <directory written by run.sh>"; exit 1; }
 
 # The sampler's readings between two uptimes, through sample.awk.
