@@ -612,6 +612,16 @@ PRODUCT_SYSTEM_DEFAULT_PROPERTIES += \
 # them.
 PRODUCT_ENABLE_UFFD_GC := false
 
+# ART reads the whole odex and vdex of an app into the page cache when the
+# app starts in the foreground (100 MB each by default, runtime_libart.mk).
+# On 1.8 GB that throws the code of every other app out: SystemUI.odex alone
+# is 60 MB, Settings.odex 48 MB. Leave it to page faults. The system
+# partition's own values cannot be changed here (duplicate property), the
+# product ones are read later and win.
+PRODUCT_PRODUCT_PROPERTIES += \
+    dalvik.vm.madvise.odexfile.size=0 \
+    dalvik.vm.madvise.vdexfile.size=0
+
 # Dexpreopt: system apps opened often, compiled in full (on top of the
 # defaults, SystemUI and the launcher). Without a profile at build time these
 # apps otherwise run interpreted until the background dexopt has seen them
