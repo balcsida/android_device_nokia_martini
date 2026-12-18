@@ -156,7 +156,8 @@ Layout: `BoardConfig.mk`, `device.mk`, `lineage_martini.mk`; `init/`
 (`android.hardware.nfc-service.martini`), `ril/`, `perf/`, `libshims/`,
 `rootdir/`
 (`fstab.martini`, `init.martini.*`, `ueventd.martini.rc`), `audio/`,
-`overlay/`, `sepolicy/`, `twrp/`; `sensors/ssc/` (Sensor Core, optional).
+`overlay/`, `sepolicy/`, `twrp/`; `sensors/ssc/` (Sensor Core, optional);
+`tools/bench/` (scripts that measure how the phone runs, not built).
 
 ## Building
 
