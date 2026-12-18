@@ -65,6 +65,13 @@ BOARD_KERNEL_CMDLINE := androidboot.hardware=martini androidboot.bootdevice=msm_
 BOARD_KERNEL_CMDLINE += lumia_tzpc.l2=4
 # APEX: the payload images are loop devices with partitions
 BOARD_KERNEL_CMDLINE += loop.max_part=7
+# Chargers that leave the USB data pins open (Raspberry Pi supplies, some
+# cheap adapters): the kernel takes them for a PC that never answers and
+# gives the charger no current at all, so the phone does not charge. With
+# this they are handled like a wall charger (1500 mA). On the command line
+# and not in an init file: the detection of a charger that is in at boot
+# runs in the first seconds of the kernel, before init reads its files.
+BOARD_KERNEL_CMDLINE += msm_otg.floated_charger_enable=1
 # SELinux is permissive from the command line during bring-up (see the
 # SELinux section below); MARTINI_SELINUX_ENFORCING=true leaves it out.
 ifneq ($(MARTINI_SELINUX_ENFORCING),true)
