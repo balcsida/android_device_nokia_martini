@@ -33,8 +33,9 @@ printed as well.
 - Unlock the phone first. The script never enters a PIN and does nothing
   on a locked phone.
 - It sends swipes and the home key only: no taps and no text.
-- It keeps the screen on while it runs (`stay_on_while_plugged_in`) and
-  sets that back at the end.
+- It keeps the screen on at the lowest brightness while it runs
+  (`stay_on_while_plugged_in`, `cmd display set-brightness`) and sets both
+  back at the end.
 - An app that opens with a question (a permission, a first-run page) gets
   the swipes on that page and has no launch time. Answer those once by
   hand before a run.

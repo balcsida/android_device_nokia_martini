@@ -15,10 +15,11 @@ case "$mode" in watch|bench|shade) ;; *) usage;; esac
 adb get-state > /dev/null 2>&1 || { echo "No phone on adb."; exit 1; }
 mkdir -p "$out" || exit 1
 
-sampler=""; stayon=""
+sampler=""; stayon=""; bmode=""; bright=""
 cleanup() {
   if [ -n "$sampler" ]; then kill "$sampler" 2> /dev/null; wait "$sampler" 2> /dev/null; fi
   [ -n "$stayon" ] && adb shell settings put global stay_on_while_plugged_in "$stayon" > /dev/null 2>&1
+  [ -n "$bmode" ] && adb shell "cmd display set-brightness $bright; settings put system screen_brightness_mode $bmode" > /dev/null 2>&1
 }
 trap cleanup EXIT
 trap 'exit 130' INT TERM
@@ -34,6 +35,12 @@ keep_screen_on() {
   stayon=$(adb shell settings get global stay_on_while_plugged_in | tr -d '\r')
   case "$stayon" in ""|*[!0-9]*) stayon=0;; esac
   adb shell svc power stayon usb
+  # The lowest brightness while the test runs; cleanup puts the user's setting back.
+  bmode=$(adb shell settings get system screen_brightness_mode | tr -d '\r')
+  bright=$(adb shell cmd display get-brightness | tr -d '\r')
+  case "$bmode/$bright" in [01]/[0-9]*) ;; *) bmode=""; return;; esac
+  case "$bright" in *[!0-9.]*) bmode=""; return;; esac
+  adb shell "settings put system screen_brightness_mode 0; cmd display set-brightness 0"
 }
 
 if [ "$mode" = "shade" ]; then
@@ -81,6 +88,6 @@ else
   adb shell -T "sh -s $rounds $*" < "$here/bench.sh" | tee "$out/bench.txt"
   adb shell dumpsys graphicsstats > "$out/gfx-after.txt" 2>&1
 fi
-cleanup; sampler=""; stayon=""
+cleanup; sampler=""; stayon=""; bmode=""
 echo
 bash "$here/analyse.sh" "$out"
