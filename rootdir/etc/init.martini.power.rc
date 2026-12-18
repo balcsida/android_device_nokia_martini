@@ -16,7 +16,12 @@
 # so every core gets the same governor as on the OnePlus One.
 
 on early-init
-    write /sys/block/mmcblk0/bdi/read_ahead_kb 512
+    # 128 kB, not the 512 of the common tree: a page fault on a mapped file
+    # reads this much around the page, and a file keeps the value it was
+    # opened with. With 1.8 GB of RAM the code of the running apps does not
+    # fit the page cache, and at 512 kB each fault pushed out about 190 kB
+    # of other code (56 MB/s of eMMC reads while the phone was in use).
+    write /sys/block/mmcblk0/bdi/read_ahead_kb 128
     # eMMC requests do not feed the entropy pool: less work per request,
     # the pool has other sources
     write /sys/block/mmcblk0/queue/add_random 0
