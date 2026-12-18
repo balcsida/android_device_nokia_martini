@@ -18,6 +18,11 @@
  * tables of the 930 give its key light the same PMIC block. The buttons
  * light is only offered when those LED class devices exist. No
  * notification LED.
+ * The key light can follow the display: when the Lumia settings set
+ * persist.sys.lumia.buttons_follow_screen, a lit key light takes the level
+ * of the display instead of its own (BUTTON_BRIGHTNESS), and changes with
+ * it. The framework still decides when the keys are lit (timeout, only when
+ * touched). A thread waits on the property, so a change applies at once.
  * TODO: check on the phone the brightness levels against the panel
  * luminance, and which KPDBL row is wired.
  * Derived from the CAF/LineageOS msm8974 liblight.
@@ -33,9 +38,11 @@
 #include <string.h>
 #include <unistd.h>
 
+#include <cutils/properties.h>
 #include <hardware/hardware.h>
 #include <hardware/lights.h>
 #include <log/log.h>
+#include <sys/system_properties.h>
 
 static pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
 
@@ -51,6 +58,16 @@ static const char *const BUTTON_FILES[] = {
 };
 
 #define NUM_BUTTON_FILES (sizeof(BUTTON_FILES) / sizeof(BUTTON_FILES[0]))
+
+/* Set by the Lumia settings (LumiaParts) */
+static const char FOLLOW_PROP[] = "persist.sys.lumia.buttons_follow_screen";
+
+/* Under g_lock */
+static int g_lcd = -1;         /* display level from the framework, 0..255; -1: none yet */
+static int g_buttons;          /* key light level from the framework, 0..255 */
+static int g_buttons_out = -1; /* level last written to the KPDBL rows */
+static int g_follow;           /* the key light follows the display */
+static int g_follow_thread;
 
 static int read_int(const char *path, int def)
 {
@@ -97,6 +114,42 @@ static int rgb_to_brightness(const struct light_state_t *state)
             (29 * (color & 0xff))) >> 8;
 }
 
+/* The display level on the framework's scale, also before its first write */
+static int lcd_level_locked(void)
+{
+    int max, cur;
+
+    if (g_lcd >= 0)
+        return g_lcd;
+    max = read_int(LCD_MAX_FILE, 255);
+    cur = read_int(LCD_FILE, 255);
+    if (max <= 0)
+        max = 255;
+    return cur * 255 / max;
+}
+
+static int update_buttons_locked(void)
+{
+    unsigned int i;
+    int err = 0, level = g_buttons;
+
+    if (level && g_follow)
+        level = lcd_level_locked();
+    if (level == g_buttons_out)
+        return 0;
+    for (i = 0; i < NUM_BUTTON_FILES; i++) {
+        int ret;
+
+        if (access(BUTTON_FILES[i], F_OK))
+            continue;
+        ret = write_int(BUTTON_FILES[i], level);
+        if (ret)
+            err = ret;
+    }
+    g_buttons_out = err ? -1 : level;
+    return err;
+}
+
 static int set_light_backlight(struct light_device_t *dev,
                                const struct light_state_t *state)
 {
@@ -113,6 +166,9 @@ static int set_light_backlight(struct light_device_t *dev,
     if (max <= 0)
         max = 255;
     err = write_int(LCD_FILE, brightness * max / 255);
+    g_lcd = brightness;
+    if (g_buttons && g_follow)
+        update_buttons_locked();
     pthread_mutex_unlock(&g_lock);
     return err;
 }
@@ -120,8 +176,7 @@ static int set_light_backlight(struct light_device_t *dev,
 static int set_light_buttons(struct light_device_t *dev,
                              const struct light_state_t *state)
 {
-    unsigned int i;
-    int err = 0;
+    int err;
 
     if (!dev)
         return -1;
@@ -129,17 +184,65 @@ static int set_light_buttons(struct light_device_t *dev,
     int brightness = rgb_to_brightness(state);
 
     pthread_mutex_lock(&g_lock);
-    for (i = 0; i < NUM_BUTTON_FILES; i++) {
-        int ret;
-
-        if (access(BUTTON_FILES[i], F_OK))
-            continue;
-        ret = write_int(BUTTON_FILES[i], brightness);
-        if (ret)
-            err = ret;
-    }
+    g_buttons = brightness;
+    err = update_buttons_locked();
     pthread_mutex_unlock(&g_lock);
     return err;
+}
+
+/* Reads the property at start and whenever it changes (as libmartini-perflock) */
+static void *follow_thread(void *arg)
+{
+    const prop_info *pi = NULL;
+    uint32_t serial = 0;     /* of the property, once it exists */
+    uint32_t any_serial = 0; /* of all properties, until then */
+
+    (void)arg;
+    for (;;) {
+        int follow = property_get_bool(FOLLOW_PROP, 0);
+
+        pthread_mutex_lock(&g_lock);
+        if (follow != g_follow) {
+            g_follow = follow;
+            update_buttons_locked();
+        }
+        pthread_mutex_unlock(&g_lock);
+
+        /*
+         * The property does not exist before the first choice: wait for any
+         * property then. A serial of 0 never matches, so the first wait
+         * returns at once and no change is missed.
+         */
+        if (!pi)
+            pi = __system_property_find(FOLLOW_PROP);
+        if (pi) {
+            __system_property_wait(pi, serial, &serial, NULL);
+        } else {
+            uint32_t before = any_serial;
+
+            __system_property_wait(NULL, any_serial, &any_serial, NULL);
+            if (any_serial == before)
+                sleep(5);
+        }
+    }
+    return NULL;
+}
+
+static void start_follow_thread(void)
+{
+    pthread_t thread;
+
+    pthread_mutex_lock(&g_lock);
+    g_follow = property_get_bool(FOLLOW_PROP, 0);
+    if (!g_follow_thread) {
+        if (pthread_create(&thread, NULL, follow_thread, NULL)) {
+            ALOGE("cannot start the key light thread");
+        } else {
+            pthread_detach(thread);
+            g_follow_thread = 1;
+        }
+    }
+    pthread_mutex_unlock(&g_lock);
 }
 
 /* The buttons light exists only when the kernel registers a KPDBL row */
@@ -169,9 +272,10 @@ static int open_lights(const struct hw_module_t *module, const char *name,
 
     if (!strcmp(LIGHT_ID_BACKLIGHT, name))
         set_light = set_light_backlight;
-    else if (!strcmp(LIGHT_ID_BUTTONS, name) && have_buttons())
+    else if (!strcmp(LIGHT_ID_BUTTONS, name) && have_buttons()) {
         set_light = set_light_buttons;
-    else
+        start_follow_thread();
+    } else
         return -EINVAL;
 
     dev = calloc(1, sizeof(*dev));

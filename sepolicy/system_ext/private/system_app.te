@@ -1,2 +1,4 @@
 # LumiaParts stores the performance profile
 set_prop(system_app, lumia_perf_prop)
+# and whether the key light follows the display
+set_prop(system_app, lumia_lights_prop)

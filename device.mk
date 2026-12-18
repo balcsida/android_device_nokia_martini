@@ -423,6 +423,12 @@ PRODUCT_PACKAGES += \
 PRODUCT_SYSTEM_EXT_PROPERTIES += \
     ro.lumia.perf_profiles=true
 
+# Key light that follows the display brightness (Lumia settings). The app
+# stores the choice in persist.sys.lumia.buttons_follow_screen and the lights
+# HAL (liblight) waits on it; this property tells the app that it does.
+PRODUCT_SYSTEM_EXT_PROPERTIES += \
+    ro.lumia.buttons_follow_screen=true
+
 # CPU bandwidth (qcom,cpubw devfreq node): the device tree "cpufreq" governor
 # stays, see init.martini.power.rc.
 

@@ -1,3 +1,7 @@
 # Performance profiles (LumiaParts, libmartini-perflock)
 persist.sys.lumia.perf_profile u:object_r:lumia_perf_prop:s0 exact int
 ro.lumia.perf_profiles         u:object_r:lumia_perf_prop:s0 exact bool
+
+# Key light that follows the display (LumiaParts, lights HAL)
+persist.sys.lumia.buttons_follow_screen u:object_r:lumia_lights_prop:s0 exact bool
+ro.lumia.buttons_follow_screen          u:object_r:lumia_lights_prop:s0 exact bool

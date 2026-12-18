@@ -95,8 +95,9 @@ Adapted for the 930:
   by default) uses the display DOZE state, where the kernel keeps the MDP
   streaming, puts the panel in DCS idle mode (Windows Glance sequence) and
   holds a wakeup source (`doze_display_state_supported`, no doze suspend);
-- lights HAL: only the `lcd-backlight` device of the MDSS panel driver (the
-  AMOLED brightness is a DCS command): no WLED fallback, no key backlight;
+- lights HAL (`liblight`): the `lcd-backlight` device of the MDSS panel
+  driver (the AMOLED brightness is a DCS command, no WLED fallback) and the
+  key backlight (PM8941 KPDBL rows), which can follow the display level;
 - on-screen navigation bar (`config_showNavigationBar`,
   `qemu.hw.mainkeys=0`), no key disabler; hardware keys declared: camera
   and volume;
@@ -195,10 +196,13 @@ Settings tiles for what this tree provides:
 - double tap to wake (`TARGET_TAP_TO_WAKE_NODE`, `config_supportDoubleTapWake`);
 - capacitive keys: on-screen navigation bar through the key disabler
   (`vendor.lineage.touch@1.0-service.martini`) and the key backlight
-  (PM8941 KPDBL, `config_deviceSupportsButtonBrightnessControl`).
+  (PM8941 KPDBL, `config_deviceSupportsButtonBrightnessControl`), which can
+  follow the screen brightness: `persist.sys.lumia.buttons_follow_screen`,
+  read by `liblight` (`ro.lumia.buttons_follow_screen` shows the switch).
 
-It only changes the LineageOS and AOSP settings that LineageParts also
-uses, so it needs no permission, init or SELinux change here. `device.mk`
+Besides the LineageOS and AOSP settings that LineageParts also uses, it
+sets two properties of its own, the performance profile and the key light
+that follows the screen; their SELinux types are in `sepolicy/system_ext`. `device.mk`
 adds it when the app is checked out.
 
 ## OTA updates

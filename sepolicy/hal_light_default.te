@@ -2,3 +2,5 @@
 # key backlight (PM8941 KPDBL rows, when the kernel enables them)
 allow hal_light_default sysfs_leds:dir search;
 allow hal_light_default sysfs_leds:file rw_file_perms;
+# The key light follows the display when the Lumia settings say so
+get_prop(hal_light_default, lumia_lights_prop)
