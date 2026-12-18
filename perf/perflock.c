@@ -421,6 +421,37 @@ static void update_gpu_floor(const struct timespec* now, int power_save) {
     }
 }
 
+/*
+ * thermal-engine (root) mitigates by writing scaling_max_freq, and first
+ * scaling_min_freq when the floor is above the new maximum. When the
+ * mitigation ends it writes the maximum back but leaves the floor where it
+ * put it. With High performance the floor stayed at 300000 (its lowest
+ * step, from 89 C on tsens_tz_sensor2 in thermal-engine-8974.conf) for the
+ * rest of the boot, while cur_min still said 2150400, so nothing was
+ * written again.
+ *
+ * The files show the policy after the kernel's own limits: cpu-boost may
+ * raise the minimum, msm_thermal and the screen-off cap lower the maximum
+ * (and the minimum with it). So a minimum above cur_min is a boost and not
+ * a write; a minimum below it means the floor has to be written again. A
+ * maximum below cur_max is someone else's cap: the floor stays under it,
+ * because a floor above the maximum makes the kernel raise the maximum to
+ * the first step at or above the floor.
+ */
+static int check_floor(int cpu, int min) {
+    char path[96];
+    int file_min, file_max;
+
+    snprintf(path, sizeof(path), CPUFREQ, cpu, "scaling_min_freq");
+    if (read_int(path, &file_min)) return min;
+    snprintf(path, sizeof(path), CPUFREQ, cpu, "scaling_max_freq");
+    if (read_int(path, &file_max)) return min;
+
+    if (file_min < cur_min[cpu]) cur_min[cpu] = file_min;
+    if (file_max < cur_max[cpu] && min > file_max) min = file_max;
+    return min;
+}
+
 /* Called with the mutex held: write the combination of all active locks */
 static void apply_locks(void) {
     int min[NR_CPUS], max[NR_CPUS], tunable[NR_TUNABLES];
@@ -457,6 +488,7 @@ static void apply_locks(void) {
         if (profile_min > min[cpu]) min[cpu] = profile_min;
         if (profile_max && profile_max < max[cpu]) max[cpu] = profile_max;
         if (min[cpu] > max[cpu]) min[cpu] = max[cpu];
+        min[cpu] = check_floor(cpu, min[cpu]);
         /* keep min <= max at every step: lower first, then raise */
         if (max[cpu] < cur_max[cpu]) {
             if (min[cpu] != cur_min[cpu] && !write_cpufreq(cpu, "scaling_min_freq", min[cpu]))
