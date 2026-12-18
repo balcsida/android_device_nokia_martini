@@ -602,6 +602,16 @@ PRODUCT_PACKAGES_DEBUG += \
 PRODUCT_SYSTEM_DEFAULT_PROPERTIES += \
     service.adb.root=1
 
+# ART garbage collector: the 3.4 kernel has no userfaultfd, so the runtime
+# uses the concurrent copying collector. With the default the build tries to
+# read the kernel version, gets "<unknown-kernel>" for this kernel and
+# compiles the boot image and every app for the userfaultfd collector. The
+# phone then refuses all of it (odrefresh: "Userfaultfd GC check failed"),
+# compiles the boot image and system_server again on /data at the first boot
+# and runs the system apps from their vdex until the background job gets to
+# them.
+PRODUCT_ENABLE_UFFD_GC := false
+
 # Dexpreopt: system apps opened often, compiled in full (on top of the
 # defaults, SystemUI and the launcher). Without a profile at build time these
 # apps otherwise run interpreted until the background dexopt has seen them
